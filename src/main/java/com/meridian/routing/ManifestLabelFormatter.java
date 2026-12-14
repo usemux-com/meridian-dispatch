@@ -10,12 +10,17 @@ import java.util.TimeZone;
 public final class ManifestLabelFormatter {
     private static final String ISO_PATTERN = "yyyy-MM-dd'T'HH:mm:ss'Z'";
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
+    private static final SimpleDateFormat ISO_FMT = createUtcFormat();
+
+    private static SimpleDateFormat createUtcFormat() {
+        SimpleDateFormat formatter = new SimpleDateFormat(ISO_PATTERN, Locale.ROOT);
+        formatter.setTimeZone(UTC);
+        return formatter;
+    }
 
     public String formatDispatchDate(Date dispatchDate) {
         Objects.requireNonNull(dispatchDate, "dispatchDate");
-        SimpleDateFormat formatter = new SimpleDateFormat(ISO_PATTERN, Locale.ROOT);
-        formatter.setTimeZone(UTC);
-        return formatter.format(dispatchDate);
+        return ISO_FMT.format(dispatchDate);
     }
 
     public String formatManifestLine(ShipmentRecord record, Date dispatchDate) {
