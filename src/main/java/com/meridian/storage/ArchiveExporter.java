@@ -27,9 +27,6 @@ public final class ArchiveExporter {
             throw new IllegalArgumentException("Invalid batchId: " + batchId);
         }
         Objects.requireNonNull(records, "records");
-        if (records.isEmpty()) {
-            return 0;
-        }
         Path tenantDir = archiveRoot.resolve(tenantId).toAbsolutePath().normalize();
         if (!tenantDir.startsWith(archiveRoot)) {
             throw new SecurityException("Archive directory escapes archiveRoot: " + tenantId);
@@ -40,8 +37,12 @@ public final class ArchiveExporter {
             throw new SecurityException("Archive file escapes tenant directory: " + batchId);
         }
 
+        BufferedWriter writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8);
+        if (records.isEmpty()) {
+            return 0;
+        }
         int written = 0;
-        try (BufferedWriter writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8)) {
+        try {
             writer.write(CSV_HEADER);
             writer.newLine();
             for (ShipmentRecord record : records) {
@@ -54,6 +55,9 @@ public final class ArchiveExporter {
                 writer.newLine();
                 written++;
             }
+        } finally {
+            writer.flush();
+            writer.close();
         }
         return written;
     }
