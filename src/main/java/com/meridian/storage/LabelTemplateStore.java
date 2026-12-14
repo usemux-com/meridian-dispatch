@@ -7,10 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 public final class LabelTemplateStore {
-    private static final Pattern SIMPLE_FILENAME = Pattern.compile("^[a-zA-Z0-9._-]{1,80}$");
     private final Path templateRoot;
 
     public LabelTemplateStore(Path templateRoot) {
@@ -37,13 +35,16 @@ public final class LabelTemplateStore {
     public String readTemplate(AuthContext ctx, String templateName) throws IOException {
         Objects.requireNonNull(ctx, "ctx");
         TenantGuard.validateTenantId(ctx.tenantId());
-        if (templateName == null || !SIMPLE_FILENAME.matcher(templateName).matches()) {
-            throw new IllegalArgumentException("Invalid template name: " + templateName);
+        if (templateName == null || templateName.isBlank()) {
+            throw new IllegalArgumentException("templateName must not be blank");
         }
         Path tenantRoot = templateRoot.resolve(ctx.tenantId()).toAbsolutePath().normalize();
         Path target = tenantRoot.resolve(templateName).normalize();
-        if (!target.startsWith(tenantRoot) || Files.isSymbolicLink(target)) {
-            throw new SecurityException("Template path rejected: " + templateName);
+        if (!target.startsWith(tenantRoot)) {
+            throw new SecurityException("Template path escapes tenant root: " + templateName);
+        }
+        if (Files.isSymbolicLink(tenantRoot) || Files.isSymbolicLink(target)) {
+            throw new SecurityException("Symbolic links are disallowed for templates: " + templateName);
         }
         if (!Files.exists(target) || !Files.isRegularFile(target)) {
             throw new IOException("Label template not found: " + templateName);
