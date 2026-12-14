@@ -24,19 +24,13 @@ public final class StockAllocator {
         if (quantity <= 0) {
             throw new IllegalArgumentException("quantity must be positive");
         }
-        AtomicBoolean reserved = new AtomicBoolean(false);
-        availableUnits.compute(key, (k, current) -> {
-            int avail = current == null ? 0 : current;
-            if (avail < quantity) {
-                return current;
-            }
-            reserved.set(true);
-            return avail - quantity;
-        });
-        if (reserved.get()) {
-            reservedUnits.merge(key, quantity, Integer::sum);
+        int avail = availableUnits.getOrDefault(key, 0);
+        if (avail < quantity) {
+            return false;
         }
-        return reserved.get();
+        availableUnits.put(key, avail - quantity);
+        reservedUnits.merge(key, quantity, Integer::sum);
+        return true;
     }
 
     public void releaseUnits(StockKey key, int quantity) {
