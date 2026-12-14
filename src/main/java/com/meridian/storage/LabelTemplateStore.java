@@ -5,6 +5,11 @@ import com.meridian.auth.TenantGuard;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CharsetEncoder;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -31,6 +36,7 @@ public final class LabelTemplateStore {
         if (parent == null) {
             throw new SecurityException("Template path has no parent directory: " + templateName);
         }
+        byte[] encoded = encodeUtf8Strict(content);
         Files.createDirectories(parent);
         rejectSymlinksAlongPath(tenantRoot, target);
         Path realTenantRoot = tenantRoot.toRealPath();
@@ -50,7 +56,7 @@ public final class LabelTemplateStore {
                         StandardOpenOption.TRUNCATE_EXISTING,
                         StandardOpenOption.WRITE,
                         LinkOption.NOFOLLOW_LINKS)) {
-            out.write(content.getBytes(StandardCharsets.UTF_8));
+            out.write(encoded);
         }
     }
 
@@ -70,8 +76,29 @@ public final class LabelTemplateStore {
             throw new SecurityException("Template path escapes tenant root: " + templateName);
         }
         try (InputStream in = Files.newInputStream(realTarget, LinkOption.NOFOLLOW_LINKS)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return decodeUtf8Strict(in.readAllBytes());
         }
+    }
+
+    private static byte[] encodeUtf8Strict(String content) throws IOException {
+        CharsetEncoder encoder =
+                StandardCharsets.UTF_8
+                        .newEncoder()
+                        .onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT);
+        ByteBuffer buf = encoder.encode(CharBuffer.wrap(content));
+        byte[] bytes = new byte[buf.remaining()];
+        buf.get(bytes);
+        return bytes;
+    }
+
+    private static String decodeUtf8Strict(byte[] bytes) throws IOException {
+        CharsetDecoder decoder =
+                StandardCharsets.UTF_8
+                        .newDecoder()
+                        .onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT);
+        return decoder.decode(ByteBuffer.wrap(bytes)).toString();
     }
 
     private Path resolveConfinedTarget(Path tenantRoot, String templateName) {
