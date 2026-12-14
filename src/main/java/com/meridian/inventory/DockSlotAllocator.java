@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class DockSlotAllocator {
     public static final class DockAssignment {
@@ -63,7 +64,7 @@ public final class DockSlotAllocator {
         return warehouseId + ":D" + dockNumber + ":" + windowSlot;
     }
 
-    public synchronized boolean claimSlot(
+    public boolean claimSlot(
             String dockKey,
             String tenantId,
             String shipmentId,
@@ -75,27 +76,33 @@ public final class DockSlotAllocator {
             throw new IllegalArgumentException("shipmentId must not be blank");
         }
         Objects.requireNonNull(claimedAt, "claimedAt");
-        DockAssignment existing = slots.get(dockKey);
-        if (existing != null) {
-            return false;
-        }
-        slots.put(dockKey, new DockAssignment(dockKey, tenantId, shipmentId, claimedAt, priorityWeight));
-        return true;
+        AtomicBoolean claimed = new AtomicBoolean(false);
+        slots.compute(dockKey, (key, existing) -> {
+            if (existing != null) {
+                return existing;
+            }
+            claimed.set(true);
+            return new DockAssignment(key, tenantId, shipmentId, claimedAt, priorityWeight);
+        });
+        return claimed.get();
     }
 
-    public synchronized boolean releaseSlot(String dockKey, String tenantId, String shipmentId) {
+    public boolean releaseSlot(String dockKey, String tenantId, String shipmentId) {
         Objects.requireNonNull(dockKey, "dockKey");
         TenantGuard.validateTenantId(tenantId);
         Objects.requireNonNull(shipmentId, "shipmentId");
-        DockAssignment existing = slots.get(dockKey);
-        if (existing == null) {
-            return false;
-        }
-        if (!existing.tenantId().equals(tenantId) || !existing.shipmentId().equals(shipmentId)) {
-            return false;
-        }
-        slots.remove(dockKey);
-        return true;
+        AtomicBoolean released = new AtomicBoolean(false);
+        slots.compute(dockKey, (key, existing) -> {
+            if (existing == null) {
+                return null;
+            }
+            if (!existing.tenantId().equals(tenantId) || !existing.shipmentId().equals(shipmentId)) {
+                return existing;
+            }
+            released.set(true);
+            return null;
+        });
+        return released.get();
     }
 
     public Optional<DockAssignment> getAssignment(String dockKey) {
