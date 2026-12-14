@@ -5,13 +5,22 @@ import java.util.Objects;
 public final class ColdChainRouteKey {
     private final RouteKey baseRoute;
     private final int minTempCelsius;
+    private final String packagingSpec;
 
     public ColdChainRouteKey(RouteKey baseRoute, int minTempCelsius) {
+        this(baseRoute, minTempCelsius, "STANDARD_GEL");
+    }
+
+    public ColdChainRouteKey(RouteKey baseRoute, int minTempCelsius, String packagingSpec) {
         this.baseRoute = Objects.requireNonNull(baseRoute, "baseRoute");
         if (minTempCelsius < -80 || minTempCelsius > 25) {
             throw new IllegalArgumentException("minTempCelsius out of cold-chain range: " + minTempCelsius);
         }
+        if (packagingSpec == null || packagingSpec.isBlank()) {
+            throw new IllegalArgumentException("packagingSpec must not be blank");
+        }
         this.minTempCelsius = minTempCelsius;
+        this.packagingSpec = packagingSpec;
     }
 
     public RouteKey baseRoute() {
@@ -20,6 +29,10 @@ public final class ColdChainRouteKey {
 
     public int minTempCelsius() {
         return minTempCelsius;
+    }
+
+    public String packagingSpec() {
+        return packagingSpec;
     }
 
     public String tenantId() {
@@ -38,12 +51,7 @@ public final class ColdChainRouteKey {
     }
 
     @Override
-    public int hashCode() {
-        return Objects.hash(baseRoute, minTempCelsius);
-    }
-
-    @Override
     public String toString() {
-        return baseRoute + "@min" + minTempCelsius + "C";
+        return baseRoute + "@min" + minTempCelsius + "C[" + packagingSpec + "]";
     }
 }
