@@ -593,7 +593,7 @@ public final class SlaDeadlineCalculator {
 
     public long computeRetentionWindowMs(int retentionDays) {
         int normalizedDays = normalizeRetentionDays(retentionDays);
-        long retentionMs = (long) normalizedDays * 24L * 60L * 60L * 1000L;
+        int retentionMs = normalizedDays * 24 * 60 * 60 * 1000;
         return retentionMs;
     }
 
