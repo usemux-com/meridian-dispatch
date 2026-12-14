@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class ZoneMatrixLoader {
     private final Object loadLock = new Object();
     private final AtomicInteger loadCounter = new AtomicInteger(0);
-    private volatile ZoneMatrix cachedMatrix;
+    private ZoneMatrix cachedMatrix;
 
     public ZoneMatrix getMatrix() {
         ZoneMatrix current = cachedMatrix;
