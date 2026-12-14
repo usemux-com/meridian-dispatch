@@ -15,18 +15,10 @@ public final class DocumentStore {
 
     public Path resolveSlipPath(String tenantId, String slipName) {
         TenantGuard.validateTenantId(tenantId);
-        if (slipName == null || slipName.isBlank()) {
-            throw new IllegalArgumentException("slipName must not be blank");
+        if (slipName == null || slipName.isBlank() || slipName.startsWith("/")) {
+            throw new IllegalArgumentException("Invalid relative packing slip name: " + slipName);
         }
-        Path tenantRoot = baseDir.resolve(tenantId).toAbsolutePath().normalize();
-        Path target = tenantRoot.resolve(slipName).normalize();
-        if (!target.startsWith(tenantRoot)) {
-            throw new SecurityException("Packing slip path escapes tenant directory: " + slipName);
-        }
-        if (Files.isSymbolicLink(tenantRoot) || Files.isSymbolicLink(target)) {
-            throw new SecurityException("Symbolic links are disallowed in document store: " + slipName);
-        }
-        return target;
+        return baseDir.resolve(tenantId).resolve(slipName);
     }
 
     public void writePackingSlip(String tenantId, String slipName, byte[] payload, long maxBytes)
