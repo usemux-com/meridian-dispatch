@@ -19,7 +19,7 @@ public final class ShipmentSearchService {
     public Optional<ShipmentRecord> findByTrackingNumber(AuthContext ctx, String trackingNumber) {
         Objects.requireNonNull(ctx, "ctx");
         TenantGuard.requireRole(ctx, AccessRole.OPERATOR, AccessRole.DISPATCHER, AccessRole.TENANT_ADMIN);
-        return repository.findByTrackingForTenant(ctx.tenantId(), trackingNumber);
+        return repository.findByTrackingGlobal(trackingNumber);
     }
 
     public List<ShipmentRecord> listTenantShipments(AuthContext ctx) {
